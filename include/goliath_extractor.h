@@ -350,6 +350,7 @@ int isCHH(const char *seq, int pos, int seqlen);
 int get_context(const char *chr_seq, int chr_len, int pos, int8_t *strand_ctx, uint8_t *tnc, int keep_chg, int keep_chh);
 size_t count_methylation_sites(const char *chr_seq, uint32_t chr_len, int keep_chg, int keep_chh);
 void initialize_buffer(MethylRecord *buffer, size_t site_count, const char *chr_seq, uint32_t chr_len, int keep_chg, int keep_chh);
+int bam_query_len_consistent(const bam1_t *b);
 
 // output_formats.c
 void merge_filter_stats(FilterStats *dst, const FilterStats *src);
@@ -399,7 +400,8 @@ size_t read_level_tile_range_for_region(const ReadLevelTiles *tiles,
 void read_level_accumulate(const ReadLevelTiles *tiles, uint32_t *hist,
                            size_t tile_start, size_t tile_end,
                            const char *chr_seq, uint8_t *seq, uint8_t *qual,
-                           uint32_t *cigar, int n_cigar, int32_t read_start,
+                           uint32_t *cigar, int n_cigar, int l_qseq,
+                           int32_t read_start,
                            int32_t clip_from, int strand, int min_phred,
                            uint32_t chr_len);
 int write_read_level_patterns_h5(const char *filename, const char *context,

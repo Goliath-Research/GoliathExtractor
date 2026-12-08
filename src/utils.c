@@ -214,6 +214,16 @@ uint8_t encode_trinucleotide_context(const char *chr_seq, int pos, int chr_len,
     return rv;
 }
 
+// htslib only rejects a CIGAR/SEQ length mismatch when SEQ is non-empty, so
+// a record can carry a CIGAR that walks past the stored bases.
+int bam_query_len_consistent(const bam1_t *b)
+{
+    if (!b || b->core.l_qseq <= 0)
+        return 0;
+    hts_pos_t qlen = bam_cigar2qlen((int)b->core.n_cigar, bam_get_cigar(b));
+    return qlen == (hts_pos_t)b->core.l_qseq;
+}
+
 int isCpG(const char *seq, int pos, int seqlen)
 {
     if (pos >= seqlen)
