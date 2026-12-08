@@ -61,7 +61,11 @@ jobs:
           python-version: "3.12"
 
       - name: Install Poetry
-        run: pip install poetry
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements/poetry.txt
+          # Offline check: fails if requirements/poetry.txt drifts from the Poetry that wrote poetry.lock.
+          python -m pip install poetry==2.5.1 --disable-pip-version-check --no-index --no-deps
 
       - name: Install Python dependencies
         run: poetry install --no-interaction
@@ -81,7 +85,9 @@ jobs:
       - name: Validate product summary
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check 'check-jsonschema>=0.29,<1'
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements/check-jsonschema.txt
+          # Offline check: fails if requirements/check-jsonschema.txt leaves the supported range.
+          python -m pip install --disable-pip-version-check --no-index --no-deps 'check-jsonschema>=0.29,<1'
           check-jsonschema --schemafile .goliath/product.schema.json .goliath/product.json
           python - <<'PY'
           import json
