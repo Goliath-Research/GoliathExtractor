@@ -270,8 +270,8 @@ void *process_region_direct(void *arg)
     return NULL;
 }
 
-static void record_context_export(ChromosomeExport *export_out, const char *context,
-                                  const char *output_path, const MethylStats *stats)
+void record_context_export(ChromosomeExport *export_out, const char *context,
+                           const char *output_path, const MethylStats *stats)
 {
     if (!export_out || export_out->n_contexts >= MAX_CONTEXTS_PER_CHR)
         return;
@@ -287,6 +287,11 @@ static void record_context_export(ChromosomeExport *export_out, const char *cont
 
 void process_chromosome(ThreadArg *targ)
 {
+    if (targ->mod_bam)
+    {
+        process_chromosome_mod_bam(targ);
+        return;
+    }
     uint64_t chrom_t0 = now_ms();
     ChromosomeTiming *timing = targ->timing;
     if (timing)

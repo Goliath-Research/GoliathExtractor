@@ -42,6 +42,14 @@ static void print_usage(const char *prog)
             DEFAULT_CHROM_PARALLEL);
     fprintf(stderr, "      --max-rss-gb INT      Memory gate for chrom-parallel "
                     "[%d]\n", DEFAULT_MAX_RSS_GB);
+    fprintf(stderr, "      --mod-bam             Extract native BAM MM/ML modifications "
+                    "(disables bisulfite mode)\n");
+    fprintf(stderr, "      --mod-contexts STR    Comma-separated mod contexts "
+                    "[m6A,m4C,5mC]\n");
+    fprintf(stderr, "      --mod-threshold F     Min probability for modified call "
+                    "[%.2f]\n", DEFAULT_MOD_THRESHOLD);
+    fprintf(stderr, "      --canonical-threshold F Max probability sum for canonical call "
+                    "[%.2f]\n", DEFAULT_CANONICAL_THRESHOLD);
     fprintf(stderr, "\n");
     fprintf(stderr, "Note: output_dir may be given positionally (2nd argument) "
                     "or via -o/--output-dir.\n");
@@ -85,6 +93,10 @@ int main(int argc, char *argv[])
     int tile_size = DEFAULT_TILE_SIZE;
     int chrom_parallel = DEFAULT_CHROM_PARALLEL;
     int max_rss_gb = DEFAULT_MAX_RSS_GB;
+    int mod_bam = 0;
+    const char *mod_contexts_arg = "m6A,m4C,5mC";
+    double mod_threshold = DEFAULT_MOD_THRESHOLD;
+    double canonical_threshold = DEFAULT_CANONICAL_THRESHOLD;
     const char *chrom_mapping_file = NULL; // Default to NULL
     const char *ref_file = NULL;           // Will be set from chrom_mapping or command line
 
@@ -108,6 +120,10 @@ int main(int argc, char *argv[])
         {"tile-size", required_argument, 0, 'T'},
         {"chrom-parallel", required_argument, 0, 1000},
         {"max-rss-gb", required_argument, 0, 1001},
+        {"mod-bam", no_argument, 0, 1003},
+        {"mod-contexts", required_argument, 0, 1004},
+        {"mod-threshold", required_argument, 0, 1005},
+        {"canonical-threshold", required_argument, 0, 1006},
         {0, 0, 0, 0}};
     int opt;
     while ((opt = getopt_long(argc, argv, "ht:q:p:c:C:GHm:z:k:f:so:RT:",
@@ -236,6 +252,18 @@ int main(int argc, char *argv[])
                 return 1;
             }
             break;
+        case 1003:
+            mod_bam = 1;
+            break;
+        case 1004:
+            mod_contexts_arg = optarg;
+            break;
+        case 1005:
+            mod_threshold = atof(optarg);
+            break;
+        case 1006:
+            canonical_threshold = atof(optarg);
+            break;
         case '?':
         default:
             print_usage(argv[0]);
@@ -248,6 +276,32 @@ int main(int argc, char *argv[])
     {
         fprintf(stderr, "Error: No BAM file specified\n");
         return 1;
+    }
+
+    ModContextSpec mod_specs[MAX_MOD_CONTEXTS];
+    int n_mod_contexts = 0;
+    if (mod_bam)
+    {
+        if (read_level || mhap)
+        {
+            fprintf(stderr, "Error: --mod-bam cannot be combined with "
+                            "--read-level or --mhap\n");
+            return 1;
+        }
+        if (canonical_threshold < 0.0 || canonical_threshold > mod_threshold ||
+            mod_threshold > 1.0)
+        {
+            fprintf(stderr,
+                    "Error: thresholds must satisfy 0.0 <= canonical-threshold "
+                    "(%.3f) <= mod-threshold (%.3f) <= 1.0\n",
+                    canonical_threshold, mod_threshold);
+            return 1;
+        }
+        n_mod_contexts =
+            parse_mod_contexts(mod_contexts_arg, mod_specs, MAX_MOD_CONTEXTS);
+        if (n_mod_contexts <= 0)
+            return 1;
+        split_context_files = 1;
     }
 
     const char *bam_file =
@@ -443,6 +497,13 @@ int main(int argc, char *argv[])
         thread_args[valid_chr_count].tile_size = tile_size;
         thread_args[valid_chr_count].mhap = mhap;
         thread_args[valid_chr_count].bgzf_threads = DEFAULT_BGZF_THREADS;
+        thread_args[valid_chr_count].mod_bam = mod_bam;
+        thread_args[valid_chr_count].n_mod_contexts = n_mod_contexts;
+        if (mod_bam && n_mod_contexts > 0)
+            memcpy(thread_args[valid_chr_count].mod_contexts, mod_specs,
+                   (size_t)n_mod_contexts * sizeof(ModContextSpec));
+        thread_args[valid_chr_count].mod_threshold = mod_threshold;
+        thread_args[valid_chr_count].canonical_threshold = canonical_threshold;
         thread_args[valid_chr_count].hdr = header;
         thread_args[valid_chr_count].chr_export = &chr_exports[valid_chr_count];
         thread_args[valid_chr_count].timing = &chr_timings[valid_chr_count];
@@ -524,7 +585,14 @@ int main(int argc, char *argv[])
         .read_level = read_level,
         .tile_size = tile_size,
         .mhap = mhap,
+        .mod_bam = mod_bam,
+        .n_mod_contexts = n_mod_contexts,
+        .mod_threshold = mod_threshold,
+        .canonical_threshold = canonical_threshold,
     };
+    if (mod_bam && n_mod_contexts > 0)
+        memcpy(run_info.mod_contexts, mod_specs,
+               (size_t)n_mod_contexts * sizeof(ModContextSpec));
     if (write_extraction_manifest(&run_info, chr_exports, valid_chr_count) != 0)
         fprintf(stderr, "Warning: failed to write extraction manifest\n");
 

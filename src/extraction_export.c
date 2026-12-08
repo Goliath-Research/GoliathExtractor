@@ -135,6 +135,13 @@ int write_context_qc_json(const char *base_filename, const ExtractionMeta *meta,
         cJSON_AddStringToObject(metadata, "context", meta->context);
     if (meta && meta->output_path)
         cJSON_AddStringToObject(metadata, "companion_output", meta->output_path);
+    if (meta && meta->mod_bam)
+    {
+        cJSON_AddStringToObject(metadata, "extraction_mode", "mod_bam");
+        if (meta->mod_code_str)
+            cJSON_AddStringToObject(metadata, "mod_code", meta->mod_code_str);
+        cJSON_AddBoolToObject(metadata, "strand_specific", 1);
+    }
 
     cJSON *filters = cJSON_CreateObject();
     if (meta)
@@ -143,6 +150,12 @@ int write_context_qc_json(const char *base_filename, const ExtractionMeta *meta,
         cJSON_AddNumberToObject(filters, "min_phred", meta->min_phred);
         cJSON_AddNumberToObject(filters, "min_cov", meta->min_cov);
         cJSON_AddNumberToObject(filters, "cap_cov", meta->cap_cov);
+        if (meta->mod_bam)
+        {
+            cJSON_AddNumberToObject(filters, "mod_threshold", meta->mod_threshold);
+            cJSON_AddNumberToObject(filters, "canonical_threshold",
+                                    meta->canonical_threshold);
+        }
     }
     cJSON_AddItemToObject(metadata, "filters", filters);
     cJSON_AddItemToObject(root, "metadata", metadata);
@@ -251,7 +264,7 @@ static void aggregate_context(uint64_t *total_m, uint64_t *total_u,
 }
 
 static cJSON *build_summary(const ChromosomeExport *chromosomes, int n_chromosomes,
-                            int keep_chg, int keep_chh)
+                            const SampleRunInfo *run)
 {
     uint64_t total_m[3] = {0};
     uint64_t total_u[3] = {0};
@@ -267,6 +280,51 @@ static cJSON *build_summary(const ChromosomeExport *chromosomes, int n_chromosom
 
     cJSON *summary = cJSON_CreateObject();
     cJSON_AddNumberToObject(summary, "chromosomes_processed", n_chromosomes);
+
+    if (run && run->mod_bam)
+    {
+        cJSON *by_ctx = cJSON_CreateObject();
+        for (int ci = 0; ci < run->n_mod_contexts; ci++)
+        {
+            const char *cname = run->mod_contexts[ci].name;
+            uint64_t m_sum = 0, u_sum = 0, pass_sum = 0, ref_sum = 0;
+            for (int i = 0; i < n_chromosomes; i++)
+            {
+                for (int j = 0; j < chromosomes[i].n_contexts; j++)
+                {
+                    const ContextExport *ce = &chromosomes[i].contexts[j];
+                    if (strcmp(ce->context, cname) == 0)
+                    {
+                        m_sum += ce->stats.total_methylated;
+                        u_sum += ce->stats.total_unmethylated;
+                        pass_sum += ce->stats.num_positions;
+                        ref_sum += ce->stats.sites_in_reference;
+                    }
+                }
+            }
+            cJSON *co = cJSON_CreateObject();
+            cJSON_AddNumberToObject(co, "sites_passing_min_cov", (double)pass_sum);
+            cJSON_AddNumberToObject(co, "sites_in_reference", (double)ref_sum);
+            if (pass_sum > 0)
+            {
+                cJSON_AddNumberToObject(co, "weighted_mean_coverage",
+                                        (double)(m_sum + u_sum) / (double)pass_sum);
+            }
+            if (m_sum + u_sum > 0)
+            {
+                cJSON_AddNumberToObject(co, "methylation_level",
+                                        (double)m_sum / (double)(m_sum + u_sum));
+            }
+            if (ref_sum > 0)
+            {
+                cJSON_AddNumberToObject(co, "fraction_sites_covered",
+                                        (double)pass_sum / (double)ref_sum);
+            }
+            cJSON_AddItemToObject(by_ctx, cname, co);
+        }
+        cJSON_AddItemToObject(summary, "by_context", by_ctx);
+        return summary;
+    }
 
     if (sites_passing[0] > 0)
     {
@@ -286,10 +344,10 @@ static cJSON *build_summary(const ChromosomeExport *chromosomes, int n_chromosom
                                         (double)sites_reference[0]);
     }
 
-    if (keep_chg && total_m[1] + total_u[1] > 0)
+    if (run && run->keep_chg && total_m[1] + total_u[1] > 0)
         cJSON_AddNumberToObject(summary, "chg_methylation_level",
                                 (double)total_m[1] / (double)(total_m[1] + total_u[1]));
-    if (keep_chh && total_m[2] + total_u[2] > 0)
+    if (run && run->keep_chh && total_m[2] + total_u[2] > 0)
         cJSON_AddNumberToObject(summary, "chh_methylation_level",
                                 (double)total_m[2] / (double)(total_m[2] + total_u[2]));
 
@@ -325,13 +383,24 @@ int write_extraction_manifest(const SampleRunInfo *run,
         cJSON_AddStringToObject(metadata, "bam_file", run->bam_file);
     if (run->reference)
         cJSON_AddStringToObject(metadata, "reference", run->reference);
+    if (run->mod_bam)
+        cJSON_AddStringToObject(metadata, "extraction_mode", "mod_bam");
 
     cJSON *contexts = cJSON_CreateArray();
-    cJSON_AddItemToArray(contexts, cJSON_CreateString("CG"));
-    if (run->keep_chg)
-        cJSON_AddItemToArray(contexts, cJSON_CreateString("CHG"));
-    if (run->keep_chh)
-        cJSON_AddItemToArray(contexts, cJSON_CreateString("CHH"));
+    if (run->mod_bam)
+    {
+        for (int ci = 0; ci < run->n_mod_contexts; ci++)
+            cJSON_AddItemToArray(contexts,
+                                 cJSON_CreateString(run->mod_contexts[ci].name));
+    }
+    else
+    {
+        cJSON_AddItemToArray(contexts, cJSON_CreateString("CG"));
+        if (run->keep_chg)
+            cJSON_AddItemToArray(contexts, cJSON_CreateString("CHG"));
+        if (run->keep_chh)
+            cJSON_AddItemToArray(contexts, cJSON_CreateString("CHH"));
+    }
     cJSON_AddItemToObject(metadata, "contexts_extracted", contexts);
 
     cJSON *filters = cJSON_CreateObject();
@@ -340,12 +409,17 @@ int write_extraction_manifest(const SampleRunInfo *run,
     cJSON_AddNumberToObject(filters, "min_cov", run->min_cov);
     cJSON_AddNumberToObject(filters, "cap_cov", run->cap_cov);
     cJSON_AddNumberToObject(filters, "split_context_files", run->split_context_files);
+    if (run->mod_bam)
+    {
+        cJSON_AddNumberToObject(filters, "mod_threshold", run->mod_threshold);
+        cJSON_AddNumberToObject(filters, "canonical_threshold",
+                                run->canonical_threshold);
+    }
     cJSON_AddItemToObject(metadata, "filters", filters);
     cJSON_AddItemToObject(root, "metadata", metadata);
 
     cJSON_AddItemToObject(root, "summary",
-                          build_summary(chromosomes, n_chromosomes, run->keep_chg,
-                                        run->keep_chh));
+                          build_summary(chromosomes, n_chromosomes, run));
 
     FilterStats total_filters;
     memset(&total_filters, 0, sizeof(total_filters));
