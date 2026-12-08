@@ -51,13 +51,17 @@
 #define TNC_T 3
 #define TNC_N 4
 
+#define CONTEXT_MODBAM 0
 #define CONTEXT_CPG 1
 #define CONTEXT_CHG 2
 #define CONTEXT_CHH 3
 
 #define ZSTD_FILTER 32015
 
-#define MAX_CONTEXTS_PER_CHR 3
+#define MAX_CONTEXTS_PER_CHR 4
+#define MAX_MOD_CONTEXTS 4
+#define DEFAULT_MOD_THRESHOLD 0.75
+#define DEFAULT_CANONICAL_THRESHOLD 0.25
 #define COV_HIST_BINS 256
 
 #define EXTRACTION_CONTEXT_QC_SCHEMA "goliath_extractor.context_qc"
@@ -163,6 +167,15 @@ typedef struct
 
 typedef struct
 {
+    char name[8];
+    char canonical_plus;
+    char canonical_minus;
+    int mod_code;
+    char mod_code_str[16];
+} ModContextSpec;
+
+typedef struct
+{
     const char *chromosome;
     const char *context;
     const char *output_path;
@@ -170,6 +183,10 @@ typedef struct
     int min_phred;
     int min_cov;
     int cap_cov;
+    int mod_bam;
+    const char *mod_code_str;
+    double mod_threshold;
+    double canonical_threshold;
     ChromosomeTiming *timing;
 } ExtractionMeta;
 
@@ -203,6 +220,11 @@ typedef struct
     int read_level;
     int tile_size;
     int mhap;
+    int mod_bam;
+    int n_mod_contexts;
+    ModContextSpec mod_contexts[MAX_MOD_CONTEXTS];
+    double mod_threshold;
+    double canonical_threshold;
 } SampleRunInfo;
 
 typedef struct
@@ -231,6 +253,11 @@ typedef struct
     int tile_size;
     int mhap;
     int bgzf_threads;
+    int mod_bam;
+    int n_mod_contexts;
+    ModContextSpec mod_contexts[MAX_MOD_CONTEXTS];
+    double mod_threshold;
+    double canonical_threshold;
     bam_hdr_t *hdr;
     ChromosomeExport *chr_export;
     ChromosomeTiming *timing;
@@ -349,11 +376,17 @@ void path_basename(const char *path, char *out, size_t out_len);
 
 // bam_processing.c
 int getRealStrand(bam1_t *b);
+void record_context_export(ChromosomeExport *export_out, const char *context,
+                           const char *output_path, const MethylStats *stats);
 void *process_region_direct(void *arg);
 void process_chromosome(ThreadArg *targ);
 void process_chromosomes_parallel(ThreadArg *args, int n_chroms, int chrom_parallel,
                                   uint64_t max_rss_bytes);
 int load_chrom_mapping(const char *filename, ChromMapEntry **entries, int *n_entries, char **reference_file);
+
+// mod_bam.c — native htslib MM/ML base modification extractor
+int parse_mod_contexts(const char *spec, ModContextSpec *out, int max_out);
+void process_chromosome_mod_bam(ThreadArg *targ);
 
 // read_level.c
 void free_read_level_tiles(ReadLevelTiles *tiles);

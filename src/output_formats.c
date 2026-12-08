@@ -255,9 +255,12 @@ size_t flush_buffer(const char *filename, MethylRecord *buffer,
             decode_trinucleotide(filtered_buffer[i].tnc.tnc, tnc_str);
             char strand = filtered_buffer[i].tnc.strand ? '-' : '+';
             int context = filtered_buffer[i].tnc.context;
+            const char *ctx_str = (context == CONTEXT_MODBAM && meta && meta->context)
+                                      ? meta->context
+                                      : get_context_string(context);
             fprintf(txt_fp, "%u\t%c\t%u\t%u\t%s\t%s\n", filtered_buffer[i].pos,
                     strand, filtered_buffer[i].mC, filtered_buffer[i].uC,
-                    get_context_string(context), tnc_str);
+                    ctx_str, tnc_str);
         }
 
         log_time("Finished writing text file: %s\n", txt_filename);
@@ -394,6 +397,65 @@ size_t flush_buffer(const char *filename, MethylRecord *buffer,
 
         if (dataset >= 0)
             H5Dflush(dataset);
+        if (file >= 0 && meta && meta->mod_bam)
+        {
+            hid_t attr_space = H5Screate(H5S_SCALAR);
+            if (attr_space >= 0)
+            {
+                struct
+                {
+                    const char *key;
+                    const char *val;
+                } str_attrs[] = {
+                    {"context", meta->context ? meta->context : ""},
+                    {"mod_code", meta->mod_code_str ? meta->mod_code_str : ""},
+                    {"caller", "goliath_extractor_modbam"},
+                };
+                for (size_t ai = 0; ai < sizeof(str_attrs) / sizeof(str_attrs[0]); ai++)
+                {
+                    hid_t st = H5Tcopy(H5T_C_S1);
+                    size_t slen = strlen(str_attrs[ai].val);
+                    H5Tset_size(st, slen > 0 ? slen : 1);
+                    H5Tset_strpad(st, H5T_STR_NULLTERM);
+                    hid_t attr = H5Acreate2(file, str_attrs[ai].key, st, attr_space,
+                                            H5P_DEFAULT, H5P_DEFAULT);
+                    if (attr >= 0)
+                    {
+                        H5Awrite(attr, st, str_attrs[ai].val);
+                        H5Aclose(attr);
+                    }
+                    H5Tclose(st);
+                }
+                uint8_t u8_one = 1;
+                const char *u8_keys[] = {"strand_specific", "coord_base"};
+                for (size_t ai = 0; ai < 2; ai++)
+                {
+                    hid_t attr = H5Acreate2(file, u8_keys[ai], H5T_NATIVE_UINT8,
+                                            attr_space, H5P_DEFAULT, H5P_DEFAULT);
+                    if (attr >= 0)
+                    {
+                        H5Awrite(attr, H5T_NATIVE_UINT8, &u8_one);
+                        H5Aclose(attr);
+                    }
+                }
+                hid_t attr_mt = H5Acreate2(file, "mod_threshold", H5T_NATIVE_DOUBLE,
+                                           attr_space, H5P_DEFAULT, H5P_DEFAULT);
+                if (attr_mt >= 0)
+                {
+                    H5Awrite(attr_mt, H5T_NATIVE_DOUBLE, &meta->mod_threshold);
+                    H5Aclose(attr_mt);
+                }
+                hid_t attr_ct =
+                    H5Acreate2(file, "canonical_threshold", H5T_NATIVE_DOUBLE,
+                               attr_space, H5P_DEFAULT, H5P_DEFAULT);
+                if (attr_ct >= 0)
+                {
+                    H5Awrite(attr_ct, H5T_NATIVE_DOUBLE, &meta->canonical_threshold);
+                    H5Aclose(attr_ct);
+                }
+                H5Sclose(attr_space);
+            }
+        }
         if (file >= 0)
             H5Fflush(file, H5F_SCOPE_GLOBAL);
 
