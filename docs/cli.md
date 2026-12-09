@@ -25,8 +25,12 @@ A trailing slash on `output_dir` makes the final component empty, so the manifes
 | `-p`, `--min-phred` | `20` | integer ≥ 0. Bases with Phred **less than** this are skipped |
 | `-c`, `--min-cov` | `4` | integer ≥ 0. Sites with `mC + uC` below this are left out of the output file |
 | `-C`, `--cap-cov` | `0` | integer ≥ 0. See below |
-| `-G`, `--CHG` | off | flag |
-| `-H`, `--CHH` | off | flag |
+| `-G`, `--CHG` | off | flag (bisulfite mode) |
+| `-H`, `--CHH` | off | flag (bisulfite mode) |
+| `--mod-bam` | off | flag; switches from bisulfite mode to native `MM`/`ML` modification extraction |
+| `--mod-contexts` | `m6A,m4C,5mC` | comma-separated tokens from `m6A` (`6mA`), `m4C` (`4mC`), `5mC` (`m5C`), `5hmC` (`hmC`) |
+| `--mod-threshold` | `0.75` | float in `(0.0, 1.0]`; minimum modified-base probability counted as `mC` |
+| `--canonical-threshold` | `0.25` | float in `[0.0, 1.0)`; maximum sum of modified probabilities at that position counted as `uC` |
 | `-m`, `--chrom-mapping` | `<directory of the BAM>/chrom_mapping.json` | path |
 | `-z`, `--compression` | `6` | integer `0`–`19` |
 | `-k`, `--chunk-size` | `1000000` | integer ≥ 1. HDF5 chunk length |
@@ -80,9 +84,9 @@ For every alignment returned by the region iterator (`src/bam_processing.c`):
 
 Reads with no `NH` tag are kept. Flag masks are fixed; there is no include/exclude flag option. A read that contributes at least one counted base increments `reads_used`.
 
-## Base calls
+## Base calls (bisulfite mode)
 
-Only reference positions whose base is `C` or `G` are candidates. Other reference bases increment `bases_skipped_non_cytosine`. Bases below `--min-phred` increment `bases_skipped_low_phred`.
+In bisulfite mode (default, without `--mod-bam`), only reference positions whose base is `C` or `G` are candidates. Other reference bases increment `bases_skipped_non_cytosine`. Bases below `--min-phred` increment `bases_skipped_low_phred`.
 
 Strand comes from `getRealStrand`:
 
@@ -97,9 +101,9 @@ If the `XM` tag is present and has type `Z`, a base is methylated when the tag c
 
 Other bases at a candidate position are ignored (they do not increment the counted-base counters).
 
-## Contexts
+## Contexts (bisulfite mode)
 
-Sites are classified in `get_context` (`src/utils.c`), in this order:
+In bisulfite mode, sites are classified in `get_context` (`src/utils.c`), in this order:
 
 | Context | Flag | Rule |
 |---------|------|------|
@@ -126,3 +130,20 @@ Layouts are in [Output](output.md).
 ## Parallelism flags
 
 `--chrom-parallel` defaults to 2 and is clamped to the number of chromosomes that actually start. Before the pool starts, if the estimated RSS of the two largest chromosomes is greater than `--max-rss-gb` gibibytes, the program logs a line and forces `--chrom-parallel` to 1. The pool also waits rather than starting another chromosome when the running estimate would pass the same byte budget. The estimate is `estimate_chromosome_rss_bytes` in `src/utils.c` (sequence, site buffer, position index, dense count arrays, and read-level maps). It is an estimate, not a measurement of `VmRSS`.
+
+## Native `--mod-bam` mode (`MM`/`ML` tags & bacterial gDNA)
+
+Passing `--mod-bam` (`src/mod_bam.c`) disables bisulfite conversion calling and extracts per-strand base modification counts directly from standard SAM/BAM `MM`/`ML` (and legacy `Mm`/`Ml`) tags via HTSlib (`bam_parse_basemod`, `bam_mods_at_qpos`). This mode is designed for bacterial genomic DNA (`m6A`, `m4C`, `5mC` Restriction-Modification systems across chromosomes and plasmids) and long-read native DNA sequencing.
+
+| `--mod-contexts` token | Aliases | Reference bases (`+` / `-`) | HTSlib mod code |
+| --- | --- | --- | --- |
+| `m6A` | `6mA` | `A` (`+`) / `T` (`-`) | `'a'` |
+| `m4C` | `4mC` | `C` (`+`) / `G` (`-`) | `-21839` (ChEBI 21839) |
+| `5mC` | `m5C` | `C` (`+`) / `G` (`-`) | `'m'` |
+| `5hmC` | `hmC` | `C` (`+`) / `G` (`-`) | `'h'` |
+
+Calling rules per aligned base (`src/mod_bam.c`):
+
+- **Canonical matching & strand:** On forward reads (`!(flag & BAM_FREVERSE)`), `q_strand == 0` modifications matching canonical `+` or `-` reference base increment `mC`/`uC` on that exact reference strand (`+` for `A`/`C`, `-` for `T`/`G`). On reverse reads (`flag & BAM_FREVERSE`), HTSlib's `q_strand == 1` corresponds to top-strand (`+`) or bottom-strand (`-`) modified bases as encoded in `MM`/`ML`.
+- **Probabilities:** Modified probabilities (`ML / 256.0`) are compared against `--mod-threshold` (default `0.75`) to increment `mC`. If the sum of modification probabilities for that read position is `<= --canonical-threshold` (default `0.25`) — including unmodified skipped bases when `MM` uses implicit `.` notation — `uC` is incremented. Ambiguous intermediate calls between thresholds are ignored.
+- **Per-context output:** Unlike bisulfite mode (which combines contexts unless `--split` is set), `--mod-bam` always writes one output file per requested modification context (`{name}-m6A.h5`, `{name}-m4C.h5`, `{name}-5mC.h5`, etc.). Bisulfite flags `-G`, `-H`, `-R`, and `--mhap` apply only when `--mod-bam` is off.

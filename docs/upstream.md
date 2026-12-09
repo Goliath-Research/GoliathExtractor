@@ -1,6 +1,6 @@
-# Differences from MethylDackel
+# Design evolution & MethylDackel comparison
 
-GoliathExtractor is a fork of [MethylDackel](https://github.com/dpryan79/MethylDackel) (earlier name PileOMeth) by Devon P. Ryan. Upstream extracts per-cytosine methylation from coordinate-sorted, indexed BS-seq alignments. If you use this fork in work that also depends on MethylDackel behavior, cite that repository: <https://github.com/dpryan79/MethylDackel>.
+GoliathExtractor originally forked [MethylDackel](https://github.com/dpryan79/MethylDackel) (earlier name PileOMeth) by Devon P. Ryan for coordinate-sorted BS-seq cytosine extraction, and has since evolved into an independent multi-platform DNA methylation and base-modification extractor supporting both **bisulfite BAMs** (`CG`/`CHG`/`CHH`) and **native `MM`/`ML` `--mod-bam` alignments** (bacterial genomic DNA `m6A`/`m4C`/`5mC`/`5hmC` and long-read sequencing), HDF5/Zstd output contracts, chromosome+plasmid parallelism, and read-level/haplotype sidecars. If you cite or compare legacy bisulfite behavior that overlaps MethylDackel, reference <https://github.com/dpryan79/MethylDackel>.
 
 ## License
 
@@ -11,17 +11,16 @@ Both programs are MIT. [`LICENSE`](https://github.com/Goliath-Research/GoliathEx
 
 The MIT permission notice must stay on copies and substantial portions of the software. Local changes are under the same MIT terms. Vendored `src/cjson/cJSON.c` keeps Copyright (c) 2009-2017 Dave Gamble and cJSON contributors. HTSlib, HDF5, and Zstd are linked under their own licenses and are not relicensed by this file.
 
-## What this program is for
+## Beyond bisulfite: what GoliathExtractor adds
 
-One executable reads a BAM plus a reference and writes per-chromosome counts. There are no subcommands.
-
-Upstream `MethylDackel` is a multi-command tool. The behaviors below are from [its README](https://github.com/dpryan79/MethylDackel/blob/master/README.md) as published upstream, set next to what `src/` in this repository does.
+One executable handles both bisulfite alignments (`CG`/`CHG`/`CHH`) and native long-read / bacterial gDNA `--mod-bam` alignments (`m6A`, `m4C`, `5mC`, `5hmC`) using HTSlib `MM`/`ML` tag parsing (`src/mod_bam.c`).
 
 | Topic | MethylDackel | GoliathExtractor 2026.12.0 |
 |-------|----------------|---------------------------|
+| Sequencing modes | Bisulfite BS-seq only | Dual-mode: Bisulfite (`CG`/`CHG`/`CHH`) and native `--mod-bam` (`m6A`, `m4C`, `5mC`, `5hmC` for bacterial gDNA & long reads) |
 | Commands | `extract`, `mbias`, `mergeContext`, `perRead` | A single `main`. No mbias plots and no merge step |
-| Default output | bedGraph (`chromosome`, 0-based half-open interval, percent, methylated, unmethylated), optional methylKit / fraction / logit / counts | HDF5 dataset `methylation_data` (`pos` 1-based, `mC`, `uC`, `tnc`), optional TSV, JSON sidecar |
-| Contexts | CpG by default; `--CHG`, `--CHH`, `--noCpG` | `CG` always. `-G` / `-H` add CHG / CHH. CpG cannot be turned off |
+| Default output | bedGraph (`chromosome`, 0-based half-open interval, percent, methylated, unmethylated), optional methylKit / fraction / logit / counts | HDF5 dataset `methylation_data` (`pos` 1-based, `mC`, `uC`, `tnc`), optional TSV, JSON QC sidecars, `extraction_manifest.json` |
+| Contexts | CpG by default; `--CHG`, `--CHH`, `--noCpG` | Bisulfite: `CG` always, `-G`/`-H` add CHG/CHH. `--mod-bam`: `--mod-contexts` selects `m6A`, `m4C`, `5mC`, `5hmC` with probability thresholds |
 | Merging a CpG | `--mergeContext` sums the two strands into one interval | Each strand stays its own record |
 | Minimum depth | Sites with coverage ≥ 1 are written unless `--minDepth` is set | `--min-cov` defaults to **4** |
 | MAPQ / Phred | Defaults MAPQ ≥ 10 and Phred ≥ 5 (`-q`, `-p`) | Defaults MAPQ ≥ **30** and Phred ≥ **20** (`-q`, `-p`) |

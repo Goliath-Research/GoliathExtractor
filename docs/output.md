@@ -1,20 +1,21 @@
 # Output
 
-Paths below use `name` from the chromosome map and `ctx` of `CG`, `CHG`, or `CHH`. The sample id is the output directory's final path component with the last `.suffix` removed.
+Paths below use `name` from the chromosome map and `ctx` of `CG`, `CHG`, `CHH` (bisulfite mode) or `m6A`, `m4C`, `5mC`, `5hmC` (`--mod-bam` mode). The sample id is the output directory's final path component with the last `.suffix` removed.
 
 ## Files
 
 | Mode | Data file | Sidecar |
 |------|-----------|---------|
-| `-f hdf5` (default), no `-s` | `{name}.h5` | `{name}.json` |
-| `-f txt`, no `-s` | `{name}.txt` | `{name}.json` |
-| `-f both`, no `-s` | `{name}.h5` and `{name}.txt` | `{name}.json` (from the `.h5` path) |
-| `-s` | `{name}-{ctx}.h5` or `.txt` as above | `{name}-{ctx}.json` |
-| `-R` | `{name}-{ctx}.patterns.h5` | none beyond the marginal count file |
-| `--mhap` | `{name}-CG.mhap.h5` | none |
+| Bisulfite `-f hdf5` (default), no `-s` | `{name}.h5` | `{name}.json` |
+| Bisulfite `-f txt`, no `-s` | `{name}.txt` | `{name}.json` |
+| Bisulfite `-f both`, no `-s` | `{name}.h5` and `{name}.txt` | `{name}.json` (from the `.h5` path) |
+| Bisulfite `-s` | `{name}-{ctx}.h5` or `.txt` as above | `{name}-{ctx}.json` |
+| `--mod-bam` (always per-context) | `{name}-{mod_ctx}.h5` / `.txt` (`m6A`, `m4C`, `5mC`, `5hmC`) | `{name}-{mod_ctx}.json` |
+| Bisulfite `-R` | `{name}-{ctx}.patterns.h5` | none beyond the marginal count file |
+| Bisulfite `--mhap` | `{name}-CG.mhap.h5` | none |
 | end of run | | `{sample_id}.extraction_manifest.json`, `{sample_id}.timing.json` |
 
-Without `-s`, every kept context is in the single chromosome file and the JSON `metadata.context` is `ALL`. With `-s`, a context that has no reference sites is omitted. A context whose sites all fall below `--min-cov` does not get an H5, TXT, or JSON file; `flush_buffer` returns before creating them. The manifest can still list that context with `num_positions` 0 and the path that was not written.
+Without `-s` in bisulfite mode, every kept context is in the single chromosome file and the JSON `metadata.context` is `ALL`. With `--mod-bam`, each requested modification context always receives its own `{name}-{mod_ctx}` file. With `-s` (or `--mod-bam`), a context that has no reference sites is omitted. A context whose sites all fall below `--min-cov` does not get an H5, TXT, or JSON file; `flush_buffer` returns before creating them. The manifest can still list that context with `num_positions` 0 and the path that was not written.
 
 ## HDF5 `methylation_data`
 
@@ -34,10 +35,10 @@ On the GCC System V builds this repository produces, the `tnc` byte is little-en
 | Bits | Field | Values |
 |------|-------|--------|
 | 0–4 | trinucleotide code | See below |
-| 5–6 | context | `1` CG, `2` CHG, `3` CHH |
-| 7 | strand | `0` plus (reference C), `1` minus (reference G) |
+| 5–6 | context | `0` `mod_bam` (`m6A`, `m4C`, `5mC`, `5hmC`), `1` CG, `2` CHG, `3` CHH |
+| 7 | strand | `0` plus (bisulfite `C`, or `mod_bam` `A`/`C`), `1` minus (bisulfite `G`, or `mod_bam` `T`/`G`) |
 
-The trinucleotide code is produced by `encode_trinucleotide_context`. The text writer always prints a 3-mer that starts with `C` (the cytosine on the called strand). The other two characters are the following bases in that strand's 5'→3' direction, reverse-complemented when the reference base is G. Base codes are A=0, C=1, G=2, T=3, N=4. The third base contributes its code; the second base contributes `5 * code`.
+The trinucleotide code is produced by `encode_trinucleotide_context`. The text writer prints a 3-mer starting with `C` (bisulfite mode) or the strand's canonical base (`A` for `+` / `T` for `-` reverse-complemented to `A` on `m6A`; `C`/`G` on `m4C`/`5mC`/`5hmC`), followed by the next two bases in that strand's 5'→3' direction. Base codes are A=0, C=1, G=2, T=3, N=4. The third base contributes its code; the second base contributes `5 * code`.
 
 Chunk length is `--chunk-size` (default 1,000,000).
 

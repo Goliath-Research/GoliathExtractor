@@ -25,9 +25,10 @@ Legacy top-level fields, computed on sites that passed `--min-cov` after any cap
 | `schema_name`, `schema_version` | Constants above |
 | `exported_at_utc` | UTC timestamp `%Y-%m-%dT%H:%M:%SZ` |
 | `chromosome` | Map `name` |
-| `context` | `CG`, `CHG`, `CHH`, or `ALL` when `-s` is off |
+| `context` | `CG`, `CHG`, `CHH`, `ALL` (bisulfite without `-s`), or `m6A` / `m4C` / `5mC` / `5hmC` (`--mod-bam`) |
 | `companion_output` | Path of the H5 or TXT passed to the writer |
-| `filters.min_mapq`, `min_phred`, `min_cov`, `cap_cov` | CLI values |
+| `extraction_mode`, `mod_code`, `strand_specific` | Present when `--mod-bam` is active (`"mod_bam"`, HTSlib mod code string such as `"a"` or `"21839"`, `true`) |
+| `filters.min_mapq`, `min_phred`, `min_cov`, `cap_cov` | CLI values (plus `mod_threshold` and `canonical_threshold` in `--mod-bam` mode) |
 
 `sites` (from the pre-filter buffer, except `sites_passing_min_cov`):
 
@@ -60,9 +61,23 @@ Legacy top-level fields, computed on sites that passed `--min-cov` after any cap
 
 `write_extraction_manifest`. `metadata.schema_name` is `goliath_extractor.extraction_manifest`, `schema_version` `1.0.0`.
 
-`metadata` also has `exported_at_utc`, `sample_id`, `sample_dir` (the output directory), `bam_file`, `reference`, `contexts_extracted` (`CG`, plus `CHG` and/or `CHH` when those flags were set), and `filters` (`min_mapq`, `min_phred`, `min_cov`, `cap_cov`, `split_context_files` as 0 or 1).
+`metadata` also has `exported_at_utc`, `sample_id`, `sample_dir` (the output directory), `bam_file`, `reference`, `contexts_extracted` (`CG`/`CHG`/`CHH` in bisulfite mode, or requested modification contexts such as `m6A`, `m4C`, `5mC` in `--mod-bam` mode), and `filters` (`min_mapq`, `min_phred`, `min_cov`, `cap_cov`, `split_context_files` as 0 or 1; plus `mod_bam: 1`, `mod_threshold`, `canonical_threshold` in `--mod-bam` mode).
 
 `summary.chromosomes_processed` is the number of chromosomes that entered the worker list.
+
+### `--mod-bam` summary (`summary.by_context`)
+
+When `--mod-bam` is active, `summary` emits `summary.by_context` keyed by each requested modification context (`m6A`, `m4C`, `5mC`, `5hmC`):
+
+| Field | Meaning |
+| --- | --- |
+| `sites_passing_min_cov` | Sum of written sites for that modification across all processed contigs |
+| `sites_in_reference` | Sum of canonical reference sites across processed contigs |
+| `weighted_mean_coverage` | `(total_mC + total_uC) / sites_passing_min_cov` (present when > 0 passing sites) |
+| `methylation_level` | `total_mC / (total_mC + total_uC)` (present when > 0 total calls) |
+| `fraction_sites_covered` | `sites_passing_min_cov / sites_in_reference` (present when > 0 reference sites) |
+
+### Bisulfite summary
 
 Summary methylation totals are summed only from context names `CG`, `CHG`, and `CHH`. Those names are written when `-s` is set. Without `-s`, each chromosome has a single context `ALL`, `context_index` ignores it, and the `cpg_*` / `chg_*` / `chh_*` fields below are omitted.
 
