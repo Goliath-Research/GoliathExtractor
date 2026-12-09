@@ -17,7 +17,7 @@ One executable reads a BAM plus a reference and writes per-chromosome counts. Th
 
 Upstream `MethylDackel` is a multi-command tool. The behaviors below are from [its README](https://github.com/dpryan79/MethylDackel/blob/master/README.md) as published upstream, set next to what `src/` in this repository does.
 
-| Topic | MethylDackel | GoliathExtractor 2026.10.1 |
+| Topic | MethylDackel | GoliathExtractor 2026.12.0 |
 |-------|----------------|---------------------------|
 | Commands | `extract`, `mbias`, `mergeContext`, `perRead` | A single `main`. No mbias plots and no merge step |
 | Default output | bedGraph (`chromosome`, 0-based half-open interval, percent, methylated, unmethylated), optional methylKit / fraction / logit / counts | HDF5 dataset `methylation_data` (`pos` 1-based, `mC`, `uC`, `tnc`), optional TSV, JSON sidecar |

@@ -1,6 +1,6 @@
 # Install
 
-GoliathExtractor is a C program. The supported build is the dynamic binary produced by `make` on Linux x86_64 or aarch64. Release **2026.10.1** is tag `v2026.10.1`.
+GoliathExtractor is a C program. The supported build is the dynamic binary produced by `make` on Linux x86_64 or aarch64. Release **2026.12.0** is tag `v2026.12.0`.
 
 ## Build from source
 
@@ -85,4 +85,4 @@ mkdocs build --strict
 mkdocs serve
 ```
 
-The HTML file `GoliathExtractor_Documentation.html` at the repository root is an older snapshot. Use `README.md` and `docs/` for release 2026.10.1.
+The HTML file `GoliathExtractor_Documentation.html` at the repository root is an older snapshot. Use `README.md` and `docs/` for release 2026.12.0.

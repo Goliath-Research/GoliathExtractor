@@ -1,6 +1,6 @@
 # Release packages
 
-`.github/workflows/release.yml` builds and publishes Linux tarballs for tag `v*` (for example `v2026.10.1`). A manual run can set `releaseVersion` (SemVer, no leading zeros: `2026.10.1`, not `2026.010.1`) when the ref is not a tag.
+`.github/workflows/release.yml` builds and publishes Linux tarballs for tag `v*` (for example `v2026.12.0`). A manual run can set `releaseVersion` (SemVer, no leading zeros: `2026.12.0`, not `2026.012.0`) when the ref is not a tag.
 
 Asset names:
 
@@ -30,7 +30,7 @@ docker run --rm -v "$PWD:/src" -w /src ubuntu:22.04 bash -c '
   apt-get update && apt-get install -y build-essential cmake git patchelf libhdf5-dev libhts-dev \
     zlib1g-dev libbz2-dev liblzma-dev libcurl4-gnutls-dev libssl-dev libzstd-dev &&
   make && make plugin &&
-  bash scripts/package_goliath_extractor.sh --version 2026.10.1 --bundle-libs \
+  bash scripts/package_goliath_extractor.sh --version 2026.12.0 --bundle-libs \
     --output goliath-extractor-linux-amd64.tar.gz'
 docker run --rm -v "$PWD:/src" ubuntu:24.04 sh /src/scripts/smoke_test_tarball.sh /src/goliath-extractor-linux-amd64.tar.gz
 ```
@@ -39,4 +39,4 @@ Fixture tests, without a full release build: `tests/test_package_goliath_extract
 
 ## Version file
 
-`VERSION.txt` inside the tarball is the `--version` string passed by the workflow (`2026.10.1` for tag `v2026.10.1`). The C binary does not print that version from a `--version` flag; `--help` is the smoke check.
+`VERSION.txt` inside the tarball is the `--version` string passed by the workflow (`2026.12.0` for tag `v2026.12.0`). The C binary does not print that version from a `--version` flag; `--help` is the smoke check.

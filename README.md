@@ -1,6 +1,6 @@
 # GoliathExtractor
 
-GoliathExtractor extracts cytosine methylation counts from a coordinate-sorted, indexed bisulfite BAM and a reference FASTA. This documentation matches the source at release **2026.10.1** (tag `v2026.10.1`).
+GoliathExtractor extracts cytosine and adenine modification counts from a coordinate-sorted, indexed bisulfite BAM or Nanopore `--mod-bam` (`MM`/`ML` tags) and a reference FASTA. This documentation matches the source at release **2026.12.0** (tag `v2026.12.0`).
 
 It is a performance-focused fork of [MethylDackel](https://github.com/dpryan79/MethylDackel) (Devon P. Ryan, MIT). The fork keeps that license. See [Differences from MethylDackel](docs/upstream.md) and [`LICENSE`](LICENSE).
 
@@ -18,7 +18,7 @@ make plugin  # optional Zstd HDF5 filter (libH5Zzstd.so)
 
 `<arch>` is `x64` on x86_64 and `arm64` on aarch64. `make` does not run `sudo`. `make install` copies the binary to `/usr/local/bin/goliath-extractor` and the plugin to `/usr/local/hdf5/lib/plugin`, and it appends `HDF5_PLUGIN_PATH` to `~/.bashrc` when that line is absent. It refuses to install a binary or plugin built for another machine.
 
-GitHub Release tag `v2026.10.1` publishes `goliath-extractor-linux-amd64.tar.gz` and `goliath-extractor-linux-aarch64.tar.gz` (each with a `.sha256`). The tarballs are dynamically linked and carry their non-glibc libraries under `lib/`. Details: [Install](docs/install.md), [Release packages](docs/release_packaging.md).
+GitHub Release tag `v2026.12.0` publishes `goliath-extractor-linux-amd64.tar.gz` and `goliath-extractor-linux-aarch64.tar.gz` (each with a `.sha256`). The tarballs are dynamically linked and carry their non-glibc libraries under `lib/`. Details: [Install](docs/install.md), [Release packages](docs/release_packaging.md).
 
 ## Usage
 

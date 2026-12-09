@@ -1,6 +1,6 @@
 # GoliathExtractor
 
-GoliathExtractor extracts cytosine methylation counts from a coordinate-sorted, indexed bisulfite BAM and a reference FASTA. These pages describe the C program built from this repository at release **2026.10.1** (`v2026.10.1`).
+GoliathExtractor extracts cytosine and adenine modification counts from a coordinate-sorted, indexed bisulfite BAM or Nanopore `--mod-bam` (`MM`/`ML` tags) and a reference FASTA. These pages describe the C program built from this repository at release **2026.12.0** (`v2026.12.0`).
 
 The program is a fork of [MethylDackel](https://github.com/dpryan79/MethylDackel), written by Devon P. Ryan and distributed under the MIT license. GoliathExtractor keeps that license and the upstream copyright. What this tree adds, and what it does not carry over, is listed in [MethylDackel](upstream.md).
 

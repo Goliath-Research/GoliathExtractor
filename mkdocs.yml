@@ -1,5 +1,5 @@
 site_name: GoliathExtractor
-site_description: Methylation extraction from coordinate-sorted bisulfite BAM files (release 2026.10.1).
+site_description: Methylation extraction from coordinate-sorted bisulfite and native modBAM (--mod-bam) files (release 2026.12.0).
 site_url: https://goliath-research.github.io/GoliathExtractor/
 repo_url: https://github.com/Goliath-Research/GoliathExtractor
 repo_name: Goliath-Research/GoliathExtractor
