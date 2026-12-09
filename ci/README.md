@@ -12,7 +12,7 @@ The `docs` job in `build.yml` installs MkDocs from [`requirements/mkdocs.txt`](.
 
 ## Release flow in this repository
 
-1. Tag `v2026.12.0` (SemVer, no leading zeros: not `v2026.012.0`).
+1. Tag `v2026.12.1` (SemVer, no leading zeros: not `v2026.012.0`).
 2. `release.yml` builds on Ubuntu 22.04 for amd64 and aarch64, bundles non-glibc libraries, and smokes the tarballs.
 3. The `publish` job uploads `goliath-extractor-linux-amd64.tar.gz`, `goliath-extractor-linux-aarch64.tar.gz`, and the matching `.sha256` files to that GitHub Release.
 

@@ -1,6 +1,6 @@
 # GoliathExtractor
 
-GoliathExtractor is a high-throughput native C tool (built on HTSlib, HDF5, Zstd, and pthreads) for extracting per-site DNA methylation and base-modification counts from coordinate-sorted, indexed BAMs and reference FASTA genomes. Release **2026.12.0** (tag `v2026.12.0`).
+GoliathExtractor is a high-throughput native C tool (built on HTSlib, HDF5, Zstd, and pthreads) for extracting per-site DNA methylation and base-modification counts from coordinate-sorted, indexed BAMs and reference FASTA genomes. Release **2026.12.1** (tag `v2026.12.1`).
 
 It supports two first-class extraction modes:
 
@@ -19,7 +19,7 @@ make plugin  # optional Zstd HDF5 filter (libH5Zzstd.so)
 
 `<arch>` is `x64` on x86_64 and `arm64` on aarch64. `make` does not run `sudo`. `make install` copies the binary to `/usr/local/bin/goliath-extractor` and the plugin to `/usr/local/hdf5/lib/plugin`, and it appends `HDF5_PLUGIN_PATH` to `~/.bashrc` when that line is absent. It refuses to install a binary or plugin built for another machine.
 
-GitHub Release tag `v2026.12.0` publishes `goliath-extractor-linux-amd64.tar.gz` and `goliath-extractor-linux-aarch64.tar.gz` (each with a `.sha256`). The tarballs are dynamically linked and carry their non-glibc libraries under `lib/`. Details: [Install](docs/install.md), [Release packages](docs/release_packaging.md).
+GitHub Release tag `v2026.12.1` publishes `goliath-extractor-linux-amd64.tar.gz` and `goliath-extractor-linux-aarch64.tar.gz` (each with a `.sha256`). The tarballs are dynamically linked and carry their non-glibc libraries under `lib/`. Details: [Install](docs/install.md), [Release packages](docs/release_packaging.md).
 
 ## Usage
 

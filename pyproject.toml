@@ -1,7 +1,7 @@
 [tool.poetry]
 name = "goliath-extractor"
 version = "0.1.0"
-description = "GoliathExtractor is a custom fork of MethylDackel focused on cytosine extraction by chromosome and context with flexible matching between the FASTA reference genome and the BAM file."
+description = "High-throughput native C extractor for bisulfite (CG/CHG/CHH) and native modBAM (m6A/m4C/5mC/5hmC) DNA methylation with HDF5/Zstd outputs."
 authors = ["David Izada Rodriguez"]
 license = "MIT"
 readme = "README.md"

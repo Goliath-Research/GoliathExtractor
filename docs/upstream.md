@@ -15,7 +15,7 @@ The MIT permission notice must stay on copies and substantial portions of the so
 
 One executable handles both bisulfite alignments (`CG`/`CHG`/`CHH`) and native long-read / bacterial gDNA `--mod-bam` alignments (`m6A`, `m4C`, `5mC`, `5hmC`) using HTSlib `MM`/`ML` tag parsing (`src/mod_bam.c`).
 
-| Topic | MethylDackel | GoliathExtractor 2026.12.0 |
+| Topic | MethylDackel | GoliathExtractor 2026.12.1 |
 |-------|----------------|---------------------------|
 | Sequencing modes | Bisulfite BS-seq only | Dual-mode: Bisulfite (`CG`/`CHG`/`CHH`) and native `--mod-bam` (`m6A`, `m4C`, `5mC`, `5hmC` for bacterial gDNA & long reads) |
 | Commands | `extract`, `mbias`, `mergeContext`, `perRead` | A single `main`. No mbias plots and no merge step |

@@ -1,6 +1,6 @@
 # GoliathExtractor
 
-GoliathExtractor is a native C DNA methylation and base-modification extractor built on HTSlib, HDF5, Zstd, and pthreads. These pages describe release **2026.12.0** (`v2026.12.0`).
+GoliathExtractor is a native C DNA methylation and base-modification extractor built on HTSlib, HDF5, Zstd, and pthreads. These pages describe release **2026.12.1** (`v2026.12.1`).
 
 It supports two workflows from coordinate-sorted, indexed BAM files and reference FASTA sequences:
 
