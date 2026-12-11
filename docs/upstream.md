@@ -1,19 +1,14 @@
-# Design evolution & MethylDackel comparison
+# Architecture & MethylDackel comparison
 
-GoliathExtractor originally forked [MethylDackel](https://github.com/dpryan79/MethylDackel) (earlier name PileOMeth) by Devon P. Ryan for coordinate-sorted BS-seq cytosine extraction, and has since evolved into an independent multi-platform DNA methylation and base-modification extractor supporting both **bisulfite BAMs** (`CG`/`CHG`/`CHH`) and **native `MM`/`ML` `--mod-bam` alignments** (bacterial genomic DNA `m6A`/`m4C`/`5mC`/`5hmC` and long-read sequencing), HDF5/Zstd output contracts, chromosome+plasmid parallelism, and read-level/haplotype sidecars. If you cite or compare legacy bisulfite behavior that overlaps MethylDackel, reference <https://github.com/dpryan79/MethylDackel>.
+GoliathExtractor is an independent multi-platform native-C extractor for DNA methylation and microbial gDNA base modifications, supporting both **bisulfite BAMs** (`CG`/`CHG`/`CHH`) and **native `MM`/`ML` `--mod-bam` alignments** (microbial gDNA `m6A`/`m4C`/`5mC`/`5hmC` across chromosomes and plasmids, and long-read sequencing), HDF5/Zstd output contracts, chromosome+plasmid parallelism, and read-level/haplotype sidecars. It is **not** a fork of [MethylDackel](https://github.com/dpryan79/MethylDackel); this page compares its architecture and defaults with MethylDackel for users migrating from or benchmarking against MethylDackel on bisulfite workflows.
 
 ## License
 
-Both programs are MIT. [`LICENSE`](https://github.com/Goliath-Research/GoliathExtractor/blob/main/LICENSE) in this repository keeps:
-
-- Copyright (c) 2015 Devon P. Ryan
-- Copyright (c) contributors to GoliathExtractor
-
-The MIT permission notice must stay on copies and substantial portions of the software. Local changes are under the same MIT terms. Vendored `src/cjson/cJSON.c` keeps Copyright (c) 2009-2017 Dave Gamble and cJSON contributors. HTSlib, HDF5, and Zstd are linked under their own licenses and are not relicensed by this file.
+GoliathExtractor is distributed under the MIT License; see [`LICENSE`](https://github.com/Goliath-Research/GoliathExtractor/blob/main/LICENSE) for full copyright and permission notices. Vendored `src/cjson/cJSON.c` keeps Copyright (c) 2009-2017 Dave Gamble and cJSON contributors. HTSlib, HDF5, and Zstd are linked under their own licenses and are not relicensed by this file.
 
 ## Beyond bisulfite: what GoliathExtractor adds
 
-One executable handles both bisulfite alignments (`CG`/`CHG`/`CHH`) and native long-read / bacterial gDNA `--mod-bam` alignments (`m6A`, `m4C`, `5mC`, `5hmC`) using HTSlib `MM`/`ML` tag parsing (`src/mod_bam.c`).
+One executable handles both bisulfite alignments (`CG`/`CHG`/`CHH`) and native long-read / microbial gDNA `--mod-bam` alignments (`m6A`, `m4C`, `5mC`, `5hmC`) using HTSlib `MM`/`ML` tag parsing (`src/mod_bam.c`).
 
 | Topic | MethylDackel | GoliathExtractor 2026.12.1 |
 |-------|----------------|---------------------------|
@@ -31,11 +26,11 @@ One executable handles both bisulfite alignments (`CG`/`CHG`/`CHH`) and native l
 | Conversion and variants | `--minConversionEfficiency`, `--maxVariantFrac`, `--minOppositeDepth` | Not implemented |
 | Per-read output | `perRead`: read name, chromosome, position, CpG percent, informative bases | `-R` writes a sparse per-tile pattern histogram. `--mhap` writes per-read CpG positions and calls. Neither is the `perRead` table |
 | Reference and contigs | `MethylDackel extract reference.fa alignments.bam` | FASTA plus `chrom_mapping.json` so FASTA contig, BAM contig, and output stem can differ |
-| Threads | Not the model this fork uses | pthread region workers and a memory-gated chromosome pool |
+| Threads | Different threading model | pthread region workers and a memory-gated chromosome pool |
 | Compression | Text bedGraph | In-file Zstd filter 32015, gzip if the plugin is absent |
 
 Calling conventions that are still in the same family: Bismark `XG` / `XM` tags when they are present, otherwise C/T on OT/CTOT and G/A on OB/CTOB, and both CpG and (optionally) CHG/CHH contexts.
 
-## Dependencies this fork uses instead of libBigWig
+## Runtime dependencies
 
 The dynamic link line is HTSlib, HDF5 (serial), pthread, and libm. Zstd is used through the HDF5 plugin at runtime, not through a direct `-lzstd` on the GoliathExtractor link line (`make dynamic`). cJSON is compiled in.

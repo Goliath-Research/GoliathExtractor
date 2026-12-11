@@ -5,7 +5,7 @@ GoliathExtractor is a high-throughput native C tool (built on HTSlib, HDF5, Zstd
 It supports two first-class extraction modes:
 
 - **Bisulfite mode (default):** WGBS / EM-seq / RRBS alignments across `CG` (always), `CHG` (`-G`), and `CHH` (`-H`) contexts, with overlap clipping, strand-aware trinucleotide encoding, and optional read-level pattern (`-R`) and CpG haplotype (`--mhap`) HDF5 sidecars.
-- **Native `--mod-bam` mode (bacterial gDNA & long-read sequencing):** Direct htslib `MM`/`ML` tag extraction across **`m6A`**, **`m4C`**, **`5mC`**, and **`5hmC`** (`--mod-contexts`, default `m6A,m4C,5mC`), supporting bacterial genomic DNA (`bacterial_gdna`, chromosomes + plasmids, multi-context strand-specific extraction) and single-end modified-base alignments without bisulfite conversion.
+- **Native `--mod-bam` mode (microbial gDNA & long-read sequencing):** Direct htslib `MM`/`ML` tag extraction across **`m6A`**, **`m4C`**, **`5mC`**, and **`5hmC`** (`--mod-contexts`, default `m6A,m4C,5mC`), supporting microbial genomic DNA (`bacterial_gdna`, chromosomes + plasmids, multi-context strand-specific extraction) and single-end modified-base alignments without bisulfite conversion.
 
 ## Install
 
@@ -141,8 +141,8 @@ pip install mkdocs-material
 mkdocs serve
 ```
 
-## Origin & License
+## License
 
-GoliathExtractor originally forked [MethylDackel](https://github.com/dpryan79/MethylDackel) (Devon P. Ryan, MIT) for bisulfite cytosine extraction and has since evolved into an independent multi-platform native-C methylation and modified-base extractor adding HDF5/Zstd contracts, multi-contig parallelism, read-level/haplotype sidecars, and native `htslib` `--mod-bam` (`m6A`, `m4C`, `5mC`, `5hmC`) extraction for bacterial and long-read genomes. See [Design evolution & MethylDackel comparison](docs/upstream.md) and [`LICENSE`](LICENSE).
+GoliathExtractor is an independent native-C extractor for DNA methylation and microbial gDNA base modifications (`CG`/`CHG`/`CHH` bisulfite and native `htslib` `--mod-bam` `m6A`/`m4C`/`5mC`/`5hmC`) with HDF5/Zstd contracts, multi-contig parallelism, and read-level/haplotype sidecars. For how its architecture and defaults compare with MethylDackel on bisulfite workflows, see [Architecture & MethylDackel comparison](docs/upstream.md).
 
-MIT. Copyright (c) 2015 Devon P. Ryan and the GoliathExtractor contributors. Copies must keep the copyright and permission notice in [`LICENSE`](LICENSE). Vendored cJSON remains Copyright (c) 2009-2017 Dave Gamble and cJSON contributors. HTSlib, HDF5, and Zstd keep their own licenses.
+Licensed under the MIT License; see [`LICENSE`](LICENSE) for full copyright and permission notices. Vendored cJSON remains Copyright (c) 2009-2017 Dave Gamble and cJSON contributors. HTSlib, HDF5, and Zstd keep their own licenses.

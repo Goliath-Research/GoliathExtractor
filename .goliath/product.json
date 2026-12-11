@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "id": "goliathextractor",
   "name": "GoliathExtractor",
-  "tagline": "Native C extraction of bisulfite cytosine methylation and MM/ML DNA modifications (m6A, m4C, 5mC, 5hmC) into HDF5.",
-  "description": "GoliathExtractor is a multi-platform native C engine for extracting strand-preserved DNA methylation and base-modification counts from coordinate-sorted, indexed BAMs and reference FASTA genomes. It supports both bisulfite sequencing (CG, CHG, CHH) and direct HTSlib MM/ML modification extraction (--mod-bam) across bacterial genomic DNA and long-read sequencing (m6A, m4C, 5mC, 5hmC). Per-contig outputs are written as Zstd-compressed HDF5 compound datasets with standardized JSON QC sidecars and study-level extraction manifests.",
+  "tagline": "Native C extractor for DNA methylation and microbial gDNA base modifications (m6A, m4C, 5mC, 5hmC) into HDF5.",
+  "description": "GoliathExtractor is a multi-platform native C engine for extracting strand-preserved DNA methylation and microbial gDNA base-modification counts from coordinate-sorted, indexed BAMs and reference FASTA genomes. It supports both bisulfite sequencing (CG, CHG, CHH) and direct HTSlib MM/ML modification extraction (--mod-bam) across microbial gDNA (bacterial chromosomes and plasmids) and long-read sequencing (m6A, m4C, 5mC, 5hmC). Per-contig outputs are written as Zstd-compressed HDF5 compound datasets with standardized JSON QC sidecars and study-level extraction manifests.",
   "category": "component",
   "features": [
     {
       "title": "Native --mod-bam (m6A, m4C, 5mC, 5hmC)",
-      "description": "Parses SAM/BAM MM and ML base-modification tags directly through HTSlib for bacterial genomic DNA (chromosomes and plasmids) and long-read alignments with configurable modification and canonical probability thresholds."
+      "description": "Parses SAM/BAM MM and ML base-modification tags directly through HTSlib for microbial gDNA (bacterial chromosomes and plasmids) and long-read alignments with configurable modification and canonical probability thresholds."
     },
     {
       "title": "CG, CHG, and CHH bisulfite contexts",
