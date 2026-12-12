@@ -4,10 +4,10 @@ GoliathExtractor is a native C DNA methylation and base-modification extractor b
 
 It supports two workflows from coordinate-sorted, indexed BAM files and reference FASTA sequences:
 
-- **Native `--mod-bam` mode (bacterial gDNA & long-read sequencing):** Direct htslib `MM`/`ML` tag extraction across **`m6A`**, **`m4C`**, **`5mC`**, and **`5hmC`** (`--mod-contexts`), emitting strand-preserved per-contig, per-modification HDF5/text tables and JSON QC manifests without bisulfite conversion.
+- **Native `--mod-bam` mode (microbial gDNA & long-read sequencing):** Direct htslib `MM`/`ML` tag extraction across **`m6A`**, **`m4C`**, **`5mC`**, and **`5hmC`** (`--mod-contexts`), emitting strand-preserved per-contig, per-modification HDF5/text tables and JSON QC manifests without bisulfite conversion.
 - **Bisulfite mode (default):** WGBS/RRBS/EM-seq extraction for `CG`, `CHG` (`-G`), and `CHH` (`-H`), including mate overlap clipping and optional read-level pattern (`-R`) and CpG haplotype (`--mhap`) HDF5 sidecars.
 
-GoliathExtractor began as an MIT-licensed fork of [MethylDackel](https://github.com/dpryan79/MethylDackel) (Devon P. Ryan) and now implements an independent C architecture spanning both bisulfite and native modified-base genomes; see [Design evolution & MethylDackel comparison](upstream.md).
+GoliathExtractor is an independent native C architecture spanning both bisulfite methylation and microbial gDNA / native modified-base genomes; for a side-by-side comparison with MethylDackel on bisulfite workflows, see [Architecture & MethylDackel comparison](upstream.md).
 
 ## What a run does
 
@@ -29,6 +29,6 @@ Pass/fail decisions are not computed here. The JSON files report counts, coverag
 - [Extraction QC](extraction_qc_contract.md) — context JSON, manifest (`by_context` & bisulfite summaries), and timing schemas
 - [Performance](performance.md) — threads, chromosome parallelism, compression
 - [Release packages](release_packaging.md) — self-contained Linux tarballs
-- [Design evolution & MethylDackel comparison](upstream.md) — upstream attribution and architecture differences
+- [Architecture & MethylDackel comparison](upstream.md) — architecture overview and comparison with MethylDackel
 
 The repository README is the short form of the same contract.
