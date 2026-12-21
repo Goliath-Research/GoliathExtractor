@@ -1,5 +1,74 @@
 #include "goliath_extractor.h"
 
+static void try_register_zstd_plugin_dir(const char *dir, char *chosen,
+                                         size_t chosen_size)
+{
+    if (!dir || !dir[0] || chosen[0])
+        return;
+
+    char so_path[PATH_MAX];
+    int n = snprintf(so_path, sizeof(so_path), "%s/libH5Zzstd.so", dir);
+    if (n <= 0 || (size_t)n >= sizeof(so_path))
+        return;
+
+    struct stat st;
+    if (stat(so_path, &st) != 0 || !S_ISREG(st.st_mode))
+        return;
+
+    if (!getenv("HDF5_PLUGIN_PATH") || !getenv("HDF5_PLUGIN_PATH")[0])
+        setenv("HDF5_PLUGIN_PATH", dir, 0);
+#if H5_VERS_MAJOR > 1 || (H5_VERS_MAJOR == 1 && H5_VERS_MINOR >= 10)
+    H5PLprepend(dir);
+#endif
+    strncpy(chosen, dir, chosen_size - 1);
+    chosen[chosen_size - 1] = '\0';
+}
+
+static void auto_detect_hdf5_zstd_plugin(const char *argv0, char *chosen,
+                                         size_t chosen_size)
+{
+    chosen[0] = '\0';
+    if (H5Zfilter_avail(ZSTD_FILTER) > 0)
+        return;
+
+    char exe_path[PATH_MAX];
+    ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);
+    if (len > 0)
+    {
+        exe_path[len] = '\0';
+    }
+    else if (argv0 && argv0[0])
+    {
+        strncpy(exe_path, argv0, sizeof(exe_path) - 1);
+        exe_path[sizeof(exe_path) - 1] = '\0';
+    }
+    else
+    {
+        exe_path[0] = '\0';
+    }
+
+    if (exe_path[0])
+    {
+        char *slash = strrchr(exe_path, '/');
+        if (slash)
+        {
+            *slash = '\0';
+            char cand[PATH_MAX];
+            if (snprintf(cand, sizeof(cand), "%s/../lib/hdf5_zstd_plugin",
+                         exe_path) < (int)sizeof(cand))
+                try_register_zstd_plugin_dir(cand, chosen, chosen_size);
+            if (!chosen[0] &&
+                snprintf(cand, sizeof(cand), "%s/hdf5_zstd_plugin",
+                         exe_path) < (int)sizeof(cand))
+                try_register_zstd_plugin_dir(cand, chosen, chosen_size);
+        }
+    }
+
+    if (!chosen[0])
+        try_register_zstd_plugin_dir("/usr/local/hdf5/lib/plugin", chosen,
+                                     chosen_size);
+}
+
 static void print_usage(const char *prog)
 {
     fprintf(stderr, "Usage: %s [options] <input.bam> [output_dir] [ref.fa]\n",
@@ -339,14 +408,23 @@ int main(int argc, char *argv[])
 
     log_time("Starting processing...\n");
     {
+        char auto_plugin_dir[PATH_MAX];
+        auto_detect_hdf5_zstd_plugin(argv[0], auto_plugin_dir,
+                                     sizeof(auto_plugin_dir));
         const char *plugin = getenv("HDF5_PLUGIN_PATH");
         htri_t zstd_avail = H5Zfilter_avail(ZSTD_FILTER);
-        log_time("HDF5 Zstd filter %s (HDF5_PLUGIN_PATH=%s)\n",
-                 zstd_avail > 0 ? "available" : "NOT available",
-                 plugin && plugin[0] ? plugin : "(unset)");
+        if (auto_plugin_dir[0])
+            log_time("HDF5 Zstd filter %s (auto-detected: %s)\n",
+                     zstd_avail > 0 ? "available" : "NOT available",
+                     auto_plugin_dir);
+        else
+            log_time("HDF5 Zstd filter %s (HDF5_PLUGIN_PATH=%s)\n",
+                     zstd_avail > 0 ? "available" : "NOT available",
+                     plugin && plugin[0] ? plugin : "(unset)");
         if (zstd_avail <= 0)
-            log_time("Note: HDF5 writes will use gzip fallback; set "
-                     "HDF5_PLUGIN_PATH to the Zstd filter directory.\n");
+            log_time("Note: HDF5 writes will use gzip fallback; ensure "
+                     "libH5Zzstd.so is bundled beside the binary or installed "
+                     "in /usr/local/hdf5/lib/plugin (or set HDF5_PLUGIN_PATH).\n");
     }
 
     log_time("Loading chromosome mapping...\n");
