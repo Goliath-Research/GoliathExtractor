@@ -53,7 +53,7 @@ Open a new shell, or export `HDF5_PLUGIN_PATH` yourself, before expecting Zstd-c
 
 ## Release tarball
 
-Tags `v*` build `goliath-extractor-linux-amd64.tar.gz` and `goliath-extractor-linux-aarch64.tar.gz` on Ubuntu 22.04. See [Release packages](release_packaging.md).
+The unified `ubuntu:26.04` `goliath-worker` image compiles `goliath-extractor` and `libH5Zzstd.so` directly from source (Ubuntu 26.04 and 24.04 are supported). Standalone GitHub Release tags `v*` build `goliath-extractor-linux-amd64.tar.gz` and `goliath-extractor-linux-aarch64.tar.gz` on Ubuntu 22.04 for broad glibc compatibility. See [Release packages](release_packaging.md).
 
 ```bash
 mkdir -p "$HOME/goliath-extractor"
