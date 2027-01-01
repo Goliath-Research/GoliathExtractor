@@ -271,7 +271,8 @@ static int map_read_call_to_cpg(const char *chr_seq, uint32_t chr_len, int pos,
 void read_level_accumulate(const ReadLevelTiles *tiles, uint32_t *hist,
                            size_t tile_start, size_t tile_end,
                            const char *chr_seq, uint8_t *seq, uint8_t *qual,
-                           uint32_t *cigar, int n_cigar, int32_t read_start,
+                           uint32_t *cigar, int n_cigar, int l_qseq,
+                           int32_t read_start,
                            int32_t clip_from, int strand, int min_phred,
                            uint32_t chr_len)
 {
@@ -297,8 +298,9 @@ void read_level_accumulate(const ReadLevelTiles *tiles, uint32_t *hist,
     int32_t pos = read_start;
     int qpos = 0;
     int conflict = 0;
+    int out_of_read = 0;
 
-    for (int c = 0; c < n_cigar && !conflict; ++c)
+    for (int c = 0; c < n_cigar && !conflict && !out_of_read; ++c)
     {
         int op = bam_cigar_op(cigar[c]);
         int len = bam_cigar_oplen(cigar[c]);
@@ -307,6 +309,11 @@ void read_level_accumulate(const ReadLevelTiles *tiles, uint32_t *hist,
         {
             for (int i = 0; i < len; ++i)
             {
+                if (qpos < 0 || qpos >= l_qseq)
+                {
+                    out_of_read = 1;
+                    break;
+                }
                 if (pos >= clip_from)
                 {
                     pos++;
@@ -360,7 +367,7 @@ void read_level_accumulate(const ReadLevelTiles *tiles, uint32_t *hist,
         }
         else if (op == BAM_CDEL || op == BAM_CREF_SKIP)
             pos += len;
-        else if (op == BAM_CINS || op == BAM_CSOFT_CLIP || op == BAM_CHARD_CLIP)
+        else if (op == BAM_CINS || op == BAM_CSOFT_CLIP)
             qpos += len;
     }
 

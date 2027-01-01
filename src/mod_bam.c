@@ -204,6 +204,9 @@ static void *process_mod_bam_region(void *arg)
             continue;
         }
 
+        if (!bam_query_len_consistent(b))
+            continue;
+
         if (bam_parse_basemod(b, m_state) < 0)
             continue;
 
@@ -233,8 +236,10 @@ static void *process_mod_bam_region(void *arg)
         uint32_t *cigar = bam_get_cigar(b);
         int32_t pos = c->pos;
         int qpos = 0;
+        int l_qseq = c->l_qseq;
+        int out_of_read = 0;
 
-        for (int k = 0; k < c->n_cigar; ++k)
+        for (int k = 0; k < c->n_cigar && !out_of_read; ++k)
         {
             int op = bam_cigar_op(cigar[k]);
             int len = bam_cigar_oplen(cigar[k]);
@@ -243,6 +248,11 @@ static void *process_mod_bam_region(void *arg)
             {
                 for (int i = 0; i < len; ++i)
                 {
+                    if (qpos < 0 || qpos >= l_qseq)
+                    {
+                        out_of_read = 1;
+                        break;
+                    }
                     if (pos < (int32_t)t->start_pos || pos >= (int32_t)t->end_pos)
                     {
                         pos++;

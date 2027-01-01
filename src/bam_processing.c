@@ -107,6 +107,9 @@ void *process_region_direct(void *arg)
             continue;
         }
 
+        if (!bam_query_len_consistent(b))
+            continue;
+
         // Overlapping mate de-duplication (coordinate-based clip). For an FR
         // read pair the two mates overlap; to count each reference position
         // exactly once, the left mate (smaller start) yields the overlapping
@@ -129,16 +132,20 @@ void *process_region_direct(void *arg)
         int32_t pos = c->pos;
         uint32_t *cigar = bam_get_cigar(b);
         int qpos = 0;
+        int l_qseq = c->l_qseq;
+        int out_of_read = 0;
         uint8_t *xm_aux = bam_aux_get(b, "XM");
         const char *xmz = NULL;
         if (xm_aux && xm_aux[0] == 'Z')
             xmz = (const char *)(xm_aux + 1);
+        if (xmz && strlen(xmz) != (size_t)l_qseq)
+            xmz = NULL;
 
         int32_t mhap_pos[MHAP_MAX_CPG_PER_READ];
         uint8_t mhap_meth[MHAP_MAX_CPG_PER_READ];
         int mhap_n = 0;
 
-        for (int k = 0; k < c->n_cigar; ++k)
+        for (int k = 0; k < c->n_cigar && !out_of_read; ++k)
         {
             int op = bam_cigar_op(cigar[k]);
             int len = bam_cigar_oplen(cigar[k]);
@@ -147,6 +154,11 @@ void *process_region_direct(void *arg)
             {
                 for (int i = 0; i < len; ++i)
                 {
+                    if (qpos < 0 || qpos >= l_qseq)
+                    {
+                        out_of_read = 1;
+                        break;
+                    }
                     if (pos >= clip_from || pos < t->start_pos ||
                         pos >= t->end_pos)
                     {
@@ -238,7 +250,7 @@ void *process_region_direct(void *arg)
             }
             else if (op == BAM_CDEL || op == BAM_CREF_SKIP)
                 pos += len;
-            else if (op == BAM_CINS || op == BAM_CSOFT_CLIP || op == BAM_CHARD_CLIP)
+            else if (op == BAM_CINS || op == BAM_CSOFT_CLIP)
                 qpos += len;
         }
 
@@ -259,7 +271,7 @@ void *process_region_direct(void *arg)
                 read_level_accumulate(
                     &ctx->tiles, ctx->hist, r->rl_tile_start[ci],
                     r->rl_tile_end[ci], t->chr_seq, seq, qual, cigar, c->n_cigar,
-                    c->pos, clip_from, strand, t->min_phred, t->chr_len);
+                    l_qseq, c->pos, clip_from, strand, t->min_phred, t->chr_len);
             }
         }
     }
